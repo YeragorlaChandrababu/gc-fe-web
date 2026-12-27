@@ -17,5 +17,5 @@ export default defineConfig(({ mode }) => {
       options,
     '^/ws/public/(live|matches/[a-fA-F0-9-]+)$': { ...options, ws: true },
   }
-  return { server: { proxy }, preview: { proxy } }
+  return { base: './', server: { proxy }, preview: { proxy } }
 })

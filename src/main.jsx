@@ -564,7 +564,7 @@ function App() {
       <header>
         <div className="bar">
           <a className="brand" href="#matches">
-            <img src="/ball.svg" alt="" />
+            <img src="./ball.svg" alt="" />
             Gully<span>Cricket</span>
           </a>
           <nav>
@@ -586,7 +586,7 @@ function App() {
       </header>
       {demo && (
         <div className="demo">
-          Demo · Sample scores <a href="/">Use live server</a>
+          Demo · Sample scores <a href="./">Use live server</a>
         </div>
       )}
       {event ? (

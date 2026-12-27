@@ -35,7 +35,7 @@ The last command previews the build locally. GitHub Actions runs the tests and u
 
 ## Hosting
 
-Serve the contents of `dist/` at the root of an HTTPS site. The production server must forward these same-origin routes to the public gateway, preserving query strings and WebSocket upgrades.
+Serve the contents of `dist/` at the root of an HTTPS site or under /web/. The production server must forward these same-origin routes to the public gateway, preserving query strings and WebSocket upgrades.
 
 | Method | Path |
 | --- | --- |
@@ -62,6 +62,15 @@ echo 'Web and public match feed ready'
 
 The web container listens only on 127.0.0.1:18085. Node runs during the build only. The running container serves static files and forwards spectator requests to port 18084. It needs no database password, backend environment file or access to the Docker socket. The container health check covers the site. The second curl against port 18085 checks the feed.
 
-For HTTPS use an unused Tailscale listener targeting http://127.0.0.1:18085. Inspect both `sudo tailscale serve status` and `sudo tailscale funnel status` first. Keep the existing Android gateway and private listeners unchanged. Only enable Funnel if you want a publicly accessible site.
+On a server already using Funnel 10000 for the Android gateway, add the website at a separate path. Leave the root mapping to 18084 in place. Use the trailing slash when opening the website so assets, requests and sockets resolve inside the mount.
 
-To update, run `git pull --ff-only` and repeat the installation commands. To stop the web app, remove its dedicated HTTPS listener first, then run `sudo docker compose down` in this directory. The backend runs in a separate Compose project. The gateway simulator in deploy/check.py is for isolated CI only.
+```sh
+sudo tailscale funnel --bg --https=10000 --set-path=/web/ http://127.0.0.1:18085
+sudo tailscale funnel status
+```
+
+To remove only the website mapping use `sudo tailscale funnel --https=10000 --set-path=/web/ off`.
+
+For a dedicated HTTPS listener use an unused port targeting http://127.0.0.1:18085. Inspect both `sudo tailscale serve status` and `sudo tailscale funnel status` first. Keep the existing Android gateway and private listeners unchanged. Only enable Funnel if you want a publicly accessible site.
+
+To update, run `git pull --ff-only` and repeat the installation commands. To stop the web app, remove its web mapping first, then run `sudo docker compose down` in this directory. The backend runs in a separate Compose project. The gateway simulator in deploy/check.py is for isolated CI only.

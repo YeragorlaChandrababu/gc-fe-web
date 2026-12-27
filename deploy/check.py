@@ -41,4 +41,12 @@ with HTTPServer(("127.0.0.1", 18084), Gateway) as server:
     check("/api/v1/public/matches", 405, "POST")
     for route in ["/actuator/health", "/api/v1/users/me", "/ws/private", "/.env"]:
         check(route, 404)
+    html = check("/web/", 200)
+    assert b'src="./assets/' in html
+    asset = html.split(b'src="./assets/')[1].split(b'"')[0].decode()
+    assert check("/web/assets/" + asset, 200)
+    assert check("/web/ball.svg", 200)
+    assert check("/web/api/v1/public/matches?limit=1", 200) == b"[]"
+    check("/web/ws/public/live", 101, Connection="Upgrade", Upgrade="websocket", **{"Sec-WebSocket-Key": "test"})
+    check("/web/api/v1/users/me", 404)
     server.shutdown()

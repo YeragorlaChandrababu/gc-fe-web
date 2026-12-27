@@ -53,7 +53,7 @@ export function useFeed(path, stream, interval = 0) {
       controller = task
       const timeout = setTimeout(() => task.abort(), 12000)
       try {
-        const res = await fetch('/api/v1/public/' + path, {
+        const res = await fetch('./api/v1/public/' + path, {
           signal: task.signal,
           credentials: 'omit',
           cache: 'no-cache',
@@ -103,7 +103,7 @@ export function useFeed(path, stream, interval = 0) {
     }
     function connect() {
       if (!active() || !stream || socket) return
-      const url = new URL('/ws/public/' + stream, location.origin)
+      const url = new URL('./ws/public/' + stream, location.href)
       url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
       socket = new WebSocket(url)
       first = setTimeout(() => socket?.close(), 9000)
