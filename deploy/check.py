@@ -45,7 +45,8 @@ with HTTPServer(("127.0.0.1", 18084), Gateway) as server:
     assert b'src="./assets/' in html
     asset = html.split(b'src="./assets/')[1].split(b'"')[0].decode()
     assert check("/web/assets/" + asset, 200)
-    assert check("/web/ball.svg", 200)
+    assert b"./gc_logo.webp" in html
+    assert check("/web/gc_logo.webp", 200)[8:12] == b"WEBP"
     assert check("/web/api/v1/public/matches?limit=1", 200) == b"[]"
     check("/web/ws/public/live", 101, Connection="Upgrade", Upgrade="websocket", **{"Sec-WebSocket-Key": "test"})
     check("/web/api/v1/users/me", 404)

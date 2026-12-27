@@ -1,6 +1,6 @@
 # Gully Cricket Web
 
-A responsive React spectator app for the public Gully Cricket API. Browse live, upcoming and completed matches, switch innings, inspect batting and bowling figures, expand overs, follow wickets and partnerships, and open tournament fixtures. Saved match references and theme preferences stay in this browser. Scoring, sign-in and club management remain in the Android app.
+A responsive React spectator app for the public Gully Cricket API. Browse live, upcoming and completed matches, switch innings, inspect batting and bowling figures, expand overs, follow wickets and partnerships, and open tournament fixtures and knockout brackets. Saved match references and theme preferences stay in this browser. Scoring, sign-in and club management remain in the Android app.
 
 ## Try it locally
 

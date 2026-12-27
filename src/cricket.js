@@ -64,3 +64,31 @@ export function delivery(p) {
     ''
   return (p.dismissal ? 'W' : '') + (p.runsAdded || (!p.dismissal && !extra) ? p.runsAdded : '') + extra
 }
+
+export function highlights(i, limit) {
+  const batters = Object.entries(i.batting || {})
+  const bowlers = Object.entries(i.bowling || {})
+  const count = (key) => i[key] ?? batters.reduce((sum, [, p]) => sum + (p[key] || 0), 0)
+  const left = Math.max(0, limit * 6 - i.legalBalls)
+  const needed = i.target - i.runs
+  return {
+    left,
+    required: !i.complete && left && needed > 0 ? ratio(needed * 6, left) : null,
+    fours: count('fours'),
+    sixes: count('sixes'),
+    extras: ['wides', 'noBalls', 'byes', 'legByes'].reduce((sum, k) => sum + (i[k] || 0), 0),
+    top: batters.sort(([, a], [, b]) => b.runs - a.runs || a.balls - b.balls)[0],
+    best: bowlers.sort(([, a], [, b]) => b.wickets - a.wickets || a.runs - b.runs)[0],
+  }
+}
+export function knockoutRounds(fixtures = []) {
+  const rounds = new Map()
+  for (const fixture of fixtures) {
+    const key = fixture.round_number
+    if (!rounds.has(key)) rounds.set(key, [])
+    rounds.get(key).push(fixture)
+  }
+  return [...rounds]
+    .sort(([a], [b]) => a - b)
+    .map(([round, games]) => ({ round, games: games.sort((a, b) => a.slot - b.slot) }))
+}

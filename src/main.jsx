@@ -21,6 +21,8 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/manrope'
 import './style.css'
+import { Overview, MatchInfo, Bracket } from './PublicDetails'
+import { highlights } from './cricket'
 import { demo, useFeed } from './feed'
 import { date, summary, human, phase, overs, ratio, result, delivery } from './cricket'
 
@@ -118,9 +120,13 @@ function MatchCard({ m, selected }) {
     </a>
   )
 }
-function Stats({ innings: i, show }) {
+function Stats({ innings: i, show, match, part }) {
   return (
     <>
+      <Overview innings={i} show={show} match={match} part={part} />
+      {show && Object.keys(i.batting || {}).length > 0 && (
+        <p className="notice">Select a player for match and career stats.</p>
+      )}
       {['batting', 'bowling'].map((type) => {
         const bat = type === 'batting',
           rows = Object.entries(i[type] || {})
@@ -166,7 +172,7 @@ function Stats({ innings: i, show }) {
         )
       })}
       <div className="row extras">
-        <b>Extras</b>
+        <b>Extras {highlights(i, match.overs).extras}</b>
         <span>
           {i.wides} wd · {i.noBalls} nb · {i.byes} b · {i.legByes} lb
         </span>
@@ -206,6 +212,13 @@ function Report({ tab, part }) {
           <p key={i}>
             <b>{p.ball}</b> {p.bowler} to {p.striker} · {delivery(p)} {p.dismissal && human(p.dismissal)}{' '}
             {p.out}
+            {p.fielder && ' · ' + p.fielder}
+            {p.score != null && (
+              <strong>
+                {' '}
+                · {p.score}/{p.wickets}
+              </strong>
+            )}
           </p>
         ))}
       </details>
@@ -274,6 +287,12 @@ function Career({ name, data, close }) {
             {p.matches} matches · {p.runs} runs · {p.wickets} wickets
           </p>
           <p>
+            {p.balls} balls · {p.fours} fours · {p.sixes} sixes
+          </p>
+          <p>
+            {overs(p.deliveries)} overs · {p.conceded} conceded
+          </p>
+          <p>
             Strike rate {ratio(p.runs * 100, p.balls)} · Economy {ratio(p.conceded * 6, p.deliveries)}
           </p>
         </>
@@ -281,10 +300,11 @@ function Career({ name, data, close }) {
         <p>No published totals yet.</p>
       )}
       <small>Only completed public matches with player names visible count towards career totals.</small>
+      <p className="notice">Career totals include completed public matches with player names visible.</p>
     </dialog>
   )
 }
-function Score({ id, toggle, saved, back }) {
+function Score({ id, toggle, saved, back, direct }) {
   const feed = useFeed('matches/' + id + '/scorecard?full=true', 'matches/' + id, 3000)
   const [tab, setTab] = useState('scorecard'),
     [picked, pick] = useState(null),
@@ -296,6 +316,11 @@ function Score({ id, toggle, saved, back }) {
     last = innings.at(-1),
     i = innings.find((x) => x.number === picked) || last
   const part = data?.breakdown?.find((x) => x.number === i?.number)
+  useEffect(() => {
+    if (direct)
+      document.title =
+        (m ? m.home + ' vs ' + m.away + ' · ' + human(tab) : 'Match scorecard') + ' | Gully Cricket'
+  }, [direct, m?.home, m?.away, tab])
   async function share() {
     try {
       await navigator.clipboard.writeText(location.href.split('#')[0] + '#match/' + id)
@@ -310,6 +335,7 @@ function Score({ id, toggle, saved, back }) {
       <button className="back" onClick={back}>
         <ArrowLeft size={17} /> Back
       </button>
+      {direct && <h1 className="mobileHeading">{m ? m.home + ' vs ' + m.away : 'Match scorecard'}</h1>}
       <Status feed={feed} />
       {m && (
         <>
@@ -363,6 +389,7 @@ function Score({ id, toggle, saved, back }) {
               </span>
             </div>
           </div>
+          <MatchInfo match={m} />
           {i ? (
             <div className="panel figures">
               <div className="tabs">
@@ -379,7 +406,10 @@ function Score({ id, toggle, saved, back }) {
                     className={x.number === i.number ? 'active' : ''}
                     onClick={() => pick(x.number)}
                   >
-                    {x.battingTeam}
+                    {x.battingTeam}{' '}
+                    <span>
+                      {x.runs}/{x.wickets} ({overs(x.legalBalls)})
+                    </span>
                   </button>
                 ))}
                 <small>
@@ -387,7 +417,7 @@ function Score({ id, toggle, saved, back }) {
                 </small>
               </div>
               {tab === 'scorecard' ? (
-                <Stats innings={i} show={m.publicPlayerNames ? show : null} />
+                <Stats match={m} part={part} innings={i} show={m.publicPlayerNames ? show : null} />
               ) : (
                 <Report tab={tab} part={part} />
               )}
@@ -419,9 +449,24 @@ function Pager({ page, go, more }) {
 function Tournaments({ id }) {
   const [page, go] = useState(0),
     [query, search] = useState('')
+  const [bracket, setBracket] = useState(false)
   const feed = useFeed('tournaments' + (id ? '/' + id : '') + '?limit=50&offset=' + page * 50)
   const d = feed.data,
     t = d?.tournament
+  const knockout = ['KNOCKOUT', 'GROUP_KNOCKOUT'].includes(t?.competition_type)
+  const events = Array.isArray(d)
+    ? d.filter((x) =>
+        [x.name, x.season, human(x.format), human(x.status), human(x.competition_type)]
+          .join(' ')
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+      )
+    : []
+  useEffect(() => {
+    document.title =
+      (t?.name ? t.name + ' · ' + (bracket ? 'Bracket' : 'Fixtures') : 'Tournaments') +
+      ' | Gully Cricket'
+  }, [t?.name, bracket])
   return (
     <main>
       <a className="return" href="#tournaments" hidden={!id}>
@@ -433,7 +478,7 @@ function Tournaments({ id }) {
           <Search size={18} />
           <input
             aria-label="Search tournaments"
-            placeholder="Search tournaments"
+            placeholder="Tournament, season, format or status"
             value={query}
             onChange={(e) => search(e.target.value)}
           />
@@ -448,49 +493,76 @@ function Tournaments({ id }) {
             </b>
             <span>{t.champion ? 'Winner · ' + t.champion : human(t.status)}</span>
           </div>
-          <h2>Fixtures</h2>
-          {!d.fixtures.length && <p>Fixtures have not been generated yet.</p>}
-          {d.fixtures.map((f) => {
-            const Element = f.public_match_id ? 'a' : 'div'
-            return (
-              <Element
-                key={f.id}
-                className="fixture row"
-                href={f.public_match_id ? '#match/' + f.public_match_id : undefined}
-              >
-                <div>
-                  <small>
-                    Round {f.round_number} · {human(f.phase)} · {date(f.scheduled_start)}
-                  </small>
-                  <h3>
-                    {f.home} vs {f.away}
-                  </h3>
-                  {f.outcome ? result({ ...f, marginUnit: f.margin_unit }) : human(f.match_status)}
-                </div>
-                {f.public_match_id && <ChevronRight />}
-              </Element>
-            )
-          })}
+          <p>
+            {[t.season, human(t.format), t.team_size && t.team_size + ' per side']
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {knockout ? (
+            <div className="tabs">
+              {['Fixtures', 'Bracket'].map((label, k) => (
+                <button
+                  key={label}
+                  className={bracket === !!k ? 'active' : ''}
+                  aria-pressed={bracket === !!k}
+                  onClick={() => setBracket(!!k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <h2>Fixtures</h2>
+          )}
+          {bracket ? (
+            <Bracket fixtures={d.bracket || []} />
+          ) : (
+            <>
+              {!d.fixtures.length && <p>Fixtures have not been generated yet.</p>}
+              {d.fixtures.map((f) => {
+                const Element = f.public_match_id ? 'a' : 'div'
+                return (
+                  <Element
+                    key={f.id}
+                    className="fixture row"
+                    href={f.public_match_id ? '#match/' + f.public_match_id : undefined}
+                  >
+                    <div>
+                      <small>
+                        Round {f.round_number} · {human(f.phase)} · {date(f.scheduled_start)}
+                      </small>
+                      <h3>
+                        {f.home} vs {f.away}
+                      </h3>
+                      {f.outcome ? result({ ...f, marginUnit: f.margin_unit }) : human(f.match_status)}
+                    </div>
+                    {f.public_match_id && <ChevronRight />}
+                  </Element>
+                )
+              })}
+            </>
+          )}
         </section>
       ) : (
         Array.isArray(d) && (
           <section className="grid">
-            {d
-              .filter((x) => x.name.toLowerCase().includes(query.toLowerCase()))
-              .map((x) => (
-                <a className="panel event" href={'#tournament/' + x.id} key={x.id}>
-                  <div className="row">
-                    <Trophy />
-                    <small>{human(x.status)}</small>
-                  </div>
-                  <h2>{x.name}</h2>
-                  {human(x.competition_type)} · {x.overs} overs · {x.season}
-                </a>
-              ))}
+            {d.length > 0 && !events.length && <p>No tournaments match your search on this page.</p>}
+            {events.map((x) => (
+              <a className="panel event" href={'#tournament/' + x.id} key={x.id}>
+                <div className="row">
+                  <Trophy />
+                  <small>{human(x.status)}</small>
+                </div>
+                <h2>{x.name}</h2>
+                {human(x.competition_type)} · {x.overs} overs · {x.season}
+              </a>
+            ))}
           </section>
         )
       )}
-      <Pager page={page} go={go} more={id ? d?.fixtureCount > (page + 1) * 50 : d?.length === 50} />
+      {!bracket && (
+        <Pager page={page} go={go} more={id ? d?.fixtureCount > (page + 1) * 50 : d?.length === 50} />
+      )}
     </main>
   )
 }
@@ -554,9 +626,18 @@ function App() {
     live && !page ? 'live' : null,
     live ? 6000 : 0,
   )
+  useEffect(() => {
+    if (!event && !(view === 'match' && id))
+      document.title =
+        (view === 'saved'
+          ? 'Saved matches'
+          : filter === 'Results'
+            ? 'Match results'
+            : filter + ' matches') + ' | Gully Cricket'
+  }, [view, id, event, filter])
   const q = query.toLowerCase().trim()
   const rows = (feed.data || []).filter((m) =>
-    [m.home, m.away, m.venue].join(' ').toLowerCase().includes(q),
+    [m.home, m.away, m.venue, human(m.format)].join(' ').toLowerCase().includes(q),
   )
   const focus = view === 'match' && id ? id : wide ? rows[0]?.id : null
   return (
@@ -564,7 +645,7 @@ function App() {
       <header>
         <div className="bar">
           <a className="brand" href="#matches">
-            <img src="./ball.svg" alt="" />
+            <img src="./gc_logo.webp" alt="" />
             Gully<span>Cricket</span>
           </a>
           <nav>
@@ -618,8 +699,8 @@ function App() {
                   search(e.target.value)
                   if (id) location.hash = 'matches'
                 }}
-                placeholder="Search teams or venues"
-                aria-label="Search teams or venues"
+                placeholder="Team, venue or format"
+                aria-label="Team, venue or format"
               />
               {query && (
                 <button aria-label="Clear search" onClick={() => search('')}>
@@ -674,6 +755,7 @@ function App() {
             </aside>
             {focus ? (
               <Score
+                direct={view === 'match' && !!id}
                 key={focus}
                 id={focus}
                 toggle={toggle}

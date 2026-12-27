@@ -34,25 +34,28 @@ const tournament = {
   name: 'Bengaluru Weekend Cup',
   season: '2026',
   status: 'IN_PROGRESS',
-  competition_type: 'ROUND_ROBIN',
+  competition_type: 'GROUP_KNOCKOUT',
   overs: 20,
   format: 'T20',
 }
-const fixtures = matches
-  .slice(0, 4)
-  .map((m, k) => ({
-    ...m,
-    public_match_id: m.id,
-    round_number: 1,
-    slot: k + 1,
-    scheduled_start: m.scheduledStart,
-    match_status: m.status,
-  }))
+const fixtures = matches.slice(0, 4).map((m, k) => ({
+  ...m,
+  public_match_id: m.id,
+  round_number: 1,
+  slot: k + 1,
+  scheduled_start: m.scheduledStart,
+  match_status: m.status,
+}))
 export function example(path) {
   const [route, query] = path.split('?')
   if (route === 'tournaments') return [tournament]
   if (route === 'tournaments/cup')
-    return { tournament, fixtures, fixtureCount: fixtures.length, bracket: [] }
+    return {
+      tournament,
+      fixtures,
+      fixtureCount: fixtures.length,
+      bracket: fixtures.slice(0, 2).map((f) => ({ ...f, phase: 'KNOCKOUT' })),
+    }
   if (route === 'matches') {
     const status = new URLSearchParams(query).get('status')
     return matches.filter((m) =>
