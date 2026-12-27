@@ -46,4 +46,22 @@ Serve the contents of `dist/` at the root of an HTTPS site. The production serve
 | WebSocket | /ws/public/live |
 | WebSocket | /ws/public/matches/{id} |
 
-Keep other backend paths private. Avoid caching live responses at the proxy. Match links use hash navigation. A static host alone can serve demo mode. The Vite proxy and GC_BACKEND setting apply only to development and preview.
+Keep other backend paths private. Avoid caching live responses at the proxy. Match links use hash navigation. Demo mode is available only in the development server. The Vite proxy and GC_BACKEND setting apply only to development and preview.
+
+## Same-server installation
+
+The included Compose project serves only the spectator site. It requires Linux Docker Compose and the existing gc-public-gateway on loopback port 18084. Run these commands from the web repository on the backend host.
+
+```sh
+curl -fsS 'http://127.0.0.1:18084/api/v1/public/matches?limit=1' >/dev/null &&
+sudo docker compose up -d --build --wait &&
+curl -fsS http://127.0.0.1:18085/ >/dev/null &&
+curl -fsS 'http://127.0.0.1:18085/api/v1/public/matches?limit=1' >/dev/null &&
+echo 'Web and public match feed ready'
+```
+
+The web container listens only on 127.0.0.1:18085. Node runs during the build only. The running container serves static files and forwards spectator requests to port 18084. It needs no database password, backend environment file or access to the Docker socket. The container health check covers the site. The second curl against port 18085 checks the feed.
+
+For HTTPS use an unused Tailscale listener targeting http://127.0.0.1:18085. Inspect both `sudo tailscale serve status` and `sudo tailscale funnel status` first. Keep the existing Android gateway and private listeners unchanged. Only enable Funnel if you want a publicly accessible site.
+
+To update, run `git pull --ff-only` and repeat the installation commands. To stop the web app, remove its dedicated HTTPS listener first, then run `sudo docker compose down` in this directory. The backend runs in a separate Compose project. The gateway simulator in deploy/check.py is for isolated CI only.

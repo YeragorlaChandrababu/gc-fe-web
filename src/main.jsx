@@ -44,7 +44,7 @@ function Status({ feed, empty = 'Nothing here yet.' }) {
       <div className="warning" role="status">
         {feed.data ? 'Updates paused · Last received data' : 'Unable to reach the cricket server.'}{' '}
         <button onClick={feed.retry}>Retry</button>
-        {!feed.data && <a href="?demo=1">Explore demo</a>}
+        {import.meta.env.DEV && !feed.data && <a href="?demo=1">Explore demo</a>}
       </div>
     )
   if (!feed.data)

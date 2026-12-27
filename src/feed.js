@@ -1,16 +1,24 @@
 import { useEffect, useState } from 'react'
 import { phase } from './cricket'
-import { example } from './demo'
 
-export const demo = new URLSearchParams(location.search).get('demo') === '1'
+export const demo = import.meta.env.DEV && new URLSearchParams(location.search).get('demo') === '1'
 export function useFeed(path, stream, interval = 0) {
   const [state, set] = useState({})
   const [attempt, retry] = useState(0)
   useEffect(() => {
     if (!path) return
     if (demo) {
-      set({ path, data: example(path), sample: true })
-      return
+      let cancelled = false
+      import('./demo')
+        .then(({ example }) => {
+          if (!cancelled) set({ path, data: example(path), sample: true })
+        })
+        .catch(() => {
+          if (!cancelled) set({ path, error: true })
+        })
+      return () => {
+        cancelled = true
+      }
     }
     let stopped = false,
       socket,
